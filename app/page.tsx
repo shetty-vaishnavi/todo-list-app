@@ -9,6 +9,7 @@ type Todo = {
   task: string;
   priority: string;
   deadline: string;
+  user_id: string;
 };
 
 export default function Home() {
@@ -21,7 +22,9 @@ export default function Home() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  // CHECK USER SESSION
+  const [userId, setUserId] = useState("");
+
+  // CHECK USER
   const checkUser = async () => {
     const {
       data: { session },
@@ -29,14 +32,19 @@ export default function Home() {
 
     if (!session) {
       router.push("/auth");
+    } else {
+      setUserId(session.user.id);
+
+      fetchTodos(session.user.id);
     }
   };
 
   // FETCH TODOS
-  const fetchTodos = async () => {
+  const fetchTodos = async (uid: string) => {
     const { data, error } = await supabase
       .from("todos")
       .select("*")
+      .eq("user_id", uid)
       .order("id", { ascending: false });
 
     if (error) {
@@ -49,13 +57,11 @@ export default function Home() {
     }
   };
 
-  // LOAD TODOS
   useEffect(() => {
     checkUser();
-    fetchTodos();
   }, []);
 
-  // CREATE TODO
+  // ADD TODO
   const addTodo = async () => {
     if (!task.trim()) return;
 
@@ -64,6 +70,7 @@ export default function Home() {
         task,
         priority,
         deadline,
+        user_id: userId,
       },
     ]);
 
@@ -72,7 +79,7 @@ export default function Home() {
       return;
     }
 
-    fetchTodos();
+    fetchTodos(userId);
 
     setTask("");
     setPriority("Medium");
@@ -91,7 +98,7 @@ export default function Home() {
       return;
     }
 
-    fetchTodos();
+    fetchTodos(userId);
   };
 
   // EDIT TODO
@@ -119,7 +126,7 @@ export default function Home() {
       return;
     }
 
-    fetchTodos();
+    fetchTodos(userId);
 
     setTask("");
     setPriority("Medium");
